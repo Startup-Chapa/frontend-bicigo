@@ -4,7 +4,7 @@ const tripMap = () => import('./views/trip-map-view.vue'); // <-- 1. Importar la
 
 const tripManagementRoutes = [
     {
-        path: 'trips',
+        path: 'Trips',
         name: 'trip-management-trips',
         component: tripList,
         meta: { title: 'Mis Viajes', requiresAuth: true }

@@ -1,7 +1,7 @@
 import {BaseApi} from "../../shared/infrastructure/base-api.js";
 import {BaseEndpoint} from "../../shared/infrastructure/base-endpoint.js";
 
-const tripsEndpointPath = import.meta.env.VITE_TRIPS_ENDPOINT_PATH || "/trips";
+const tripsEndpointPath = import.meta.env.VITE_TRIPS_ENDPOINT_PATH || "/Trips";
 const qrValidationsEndpointPath = import.meta.env.VITE_QR_VALIDATIONS_ENDPOINT_PATH || "/qr-validations";
 
 /**

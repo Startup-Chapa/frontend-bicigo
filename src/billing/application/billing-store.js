@@ -89,7 +89,8 @@ export const useBillingStore = defineStore('billing', {
       if (!userId) return null
       try {
         const res = await billingApi.subscriptions.getAll({ userId, planType: 'PAY_PER_USE', status: 'ACTIVE' })
-        const sub = res.data?.[0]
+        // El backend solo filtra por userId: se filtra tipo/estado aquí.
+        const sub = (res.data ?? []).find((s) => s.planType === 'PAY_PER_USE' && s.status === 'ACTIVE')
         return sub ? new Subscription(sub) : null
       } catch (e) {
         return null

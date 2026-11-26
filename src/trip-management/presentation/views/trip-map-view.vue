@@ -245,6 +245,7 @@ onUnmounted(() => {
 // Acciones de flujo
 const simulateQrScan = async () => {
   const validation = new QRValidation({
+    validationId: 'QRV-' + Date.now(),
     tripId: 'TRIP-' + Date.now(),
     bicycleId: bikeId.value,
     qrCodeSnapshot: 'QR-B-0234'
@@ -256,8 +257,9 @@ const simulateQrScan = async () => {
     userId: iamStore.currentUser?.id || '1',
     bicycleId: bikeId.value
   })
-  newTrip.startTrip()
-  await tripStore.addTrip(newTrip)
+  // El backend crea el viaje en PENDING; luego se pasa a IN_PROGRESS con PUT.
+  const created = await tripStore.addTrip(newTrip)
+  await tripStore.startTrip(created)
   currentStep.value = 2
   setTimeout(() => initMap(), 100)
 }
@@ -277,8 +279,10 @@ const ensureActiveTrip = async () => {
     userId: userId ?? '1',
     bicycleId: bikeId.value
   })
-  trip.startTrip()
-  return tripStore.addTrip(trip)
+  // POST /trips siempre lo deja en PENDING: hay que iniciarlo (PUT IN_PROGRESS)
+  // o el backend responde 409 al finalizar.
+  const created = await tripStore.addTrip(trip)
+  return tripStore.startTrip(created)
 }
 
 const completeReturn = async () => {
