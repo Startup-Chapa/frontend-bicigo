@@ -24,28 +24,49 @@ export const useIamStore = defineStore('iam', () => {
     try { currentUser.value = JSON.parse(savedUser) } catch {}
   }
 
+  /** Guarda el perfil. NO toca el token: refreshProfile() tambien usa esto. */
   function persistSession(user) {
     const { password: _password, ...sessionUser } = user
     currentUser.value = sessionUser
-    token.value = `mock-jwt-${user.id}`
-    localStorage.setItem('bicigo_token', token.value)
     localStorage.setItem('users', JSON.stringify(sessionUser))
+  }
+
+  /** Guarda el JWT emitido por POST /tokens. */
+  function setToken(jwt) {
+    token.value = jwt
+    localStorage.setItem('bicigo_token', jwt)
   }
 
   async function login(email, password) {
     errors.value = []
     loading.value = true
     try {
+      // 1) Pedir el JWT. El servidor verifica la contrasena; 401 si no coincide.
       const res = await iamApi.login(email, password)
-      if (res.status !== 200) { console.error(`${res.status}, ${res.statusText}`); return false }
-      const users = res.data
-      if (!users || users.length === 0) {
+      const jwt = res.data?.token
+      if (!jwt) {
         errors.value = ['invalidCredentials']
         return false
       }
-      persistSession(users[0])
+
+      // 2) Guardarlo PRIMERO: la llamada siguiente ya viaja con el header.
+      setToken(jwt)
+
+      // 3) /tokens solo trae id, email, username y token.
+      //    El perfil completo (plan, balance, role) viene de /users/{id}.
+      const profile = await iamApi.getProfile(res.data.id)
+      if (profile.status !== 200) {
+        console.error(`${profile.status}, ${profile.statusText}`)
+        logout()
+        errors.value = ['invalidCredentials']
+        return false
+      }
+
+      persistSession(profile.data)
       return true
     } catch (e) {
+      // Deja la sesion limpia si fallo despues de guardar el token.
+      logout()
       errors.value = ['invalidCredentials']
       return false
     } finally {
@@ -60,9 +81,10 @@ export const useIamStore = defineStore('iam', () => {
       const payload = { ...data, plan: data.plan || PLANS.TARIFA }
       const res = await iamApi.register(payload)
       if (![200, 201].includes(res.status)) { console.error(`${res.status}, ${res.statusText}`); return false }
-      persistSession(res.data)
-      return true
+      // POST /users no emite token: hay que iniciar sesion para obtenerlo.
+      return await login(data.email, data.password)
     } catch (e) {
+      // 409 = el correo ya existe (lo decide el backend).
       errors.value = ['registerError']
       return false
     } finally {
