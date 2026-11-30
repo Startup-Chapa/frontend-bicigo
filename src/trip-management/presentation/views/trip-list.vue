@@ -1,16 +1,19 @@
 <script setup>
-import {onMounted, toRefs} from "vue";
+import {onMounted, toRefs, computed} from "vue";
 import {useRouter} from "vue-router";
 import useTripManagementStore from "../../application/trip-management.store.js";
 
+import { useIamStore } from '../../../iam/application/iam.store.js';
+const iam = useIamStore();
 const router = useRouter();
 const store = useTripManagementStore();
 const {trips, tripsLoaded, errors} = toRefs(store);
 const {fetchTrips} = store;
+const userTrips = computed(() => trips.value.filter(trip => String(trip.userId) === String(iam.currentUser?.id)));
 
 onMounted(() => {
     if (!store.tripsLoaded) {
-        fetchTrips();
+        fetchTrips().catch(() => {});
     }
 });
 
@@ -24,8 +27,8 @@ const goToTrip = (tripId) => {
     <h1>Trip Management</h1>
 
     <pv-data-table
-        :value="trips"
-        :loading="!tripsLoaded"
+        :value="userTrips"
+        :loading="!tripsLoaded && !errors.length"
         striped-rows
         table-style="min-width: 70rem"
         paginator
@@ -43,6 +46,7 @@ const goToTrip = (tripId) => {
       <pv-column header="Actions">
         <template #body="slotProps">
           <pv-button icon="pi pi-eye" text rounded @click="goToTrip(slotProps.data.tripId)" />
+          <pv-button icon="pi pi-wrench" :label="$t('integration.report')" text @click="router.push({ name: 'maintenance-report', query: { bikeId: slotProps.data.bicycleId } })" />
         </template>
       </pv-column>
     </pv-data-table>

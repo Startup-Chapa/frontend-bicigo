@@ -6,6 +6,7 @@ import {defineStore} from "pinia";
 import {computed, ref} from "vue";
 import {TripManagementApi} from "../infrastructure/trip-management-api.js";
 import {TripAssembler} from "../infrastructure/trip.assembler.js";
+import {Trip} from "../domain/model/trip.entity.js";
 import {QRValidationAssembler} from "../infrastructure/qr-validation.assembler.js";
 
 const tripManagementApi = new TripManagementApi();
@@ -19,6 +20,14 @@ const useTripManagementStore = defineStore('trip-management', () => {
 
     const tripsCount = computed(() => tripsLoaded.value ? trips.value.length : 0);
     const activeTrips = computed(() => trips.value.filter(trip => trip.status === 'IN_PROGRESS'));
+
+    function clearSession() {
+        trips.value = [];
+        qrValidations.value = [];
+        errors.value = [];
+        tripsLoaded.value = false;
+        qrValidationsLoaded.value = false;
+    }
 
     function fetchTrips() {
         return tripManagementApi.getTrips().then(response => {
@@ -47,7 +56,7 @@ const useTripManagementStore = defineStore('trip-management', () => {
     }
 
     function addTrip(trip) {
-        return tripManagementApi.createTrip(trip).then(response => {
+        return tripManagementApi.createTrip(TripAssembler.toResourceFromEntity(trip)).then(response => {
             const newTrip = TripAssembler.toEntityFromResource(response.data);
             trips.value.push(newTrip);
             return newTrip;
@@ -58,7 +67,7 @@ const useTripManagementStore = defineStore('trip-management', () => {
     }
 
     function updateTrip(trip) {
-        return tripManagementApi.updateTrip(trip).then(response => {
+        return tripManagementApi.updateTrip(TripAssembler.toResourceFromEntity(trip)).then(response => {
             const updatedTrip = TripAssembler.toEntityFromResource(response.data);
             const index = trips.value.findIndex(item => String(item.tripId) === String(updatedTrip.tripId));
             if (index !== -1) trips.value[index] = updatedTrip;
@@ -70,7 +79,7 @@ const useTripManagementStore = defineStore('trip-management', () => {
     }
 
     function deleteTrip(trip) {
-        return tripManagementApi.deleteTrip(trip.tripId).then(() => {
+        return tripManagementApi.deleteTrip(trip.id ?? trip.tripId).then(() => {
             const index = trips.value.findIndex(item => String(item.tripId) === String(trip.tripId));
             if (index !== -1) trips.value.splice(index, 1);
         }).catch(error => {
@@ -79,15 +88,19 @@ const useTripManagementStore = defineStore('trip-management', () => {
         });
     }
 
+    // Work on a copy so the trip kept in the store is not left in a wrong
+    // state when the backend rejects the request.
     function startTrip(trip) {
-        trip.startTrip();
-        return updateTrip(trip);
+        const copy = new Trip({...trip});
+        copy.startTrip();
+        return updateTrip(copy);
     }
 
     function finishTrip(trip, distanceKm, pricePerKm = 1, isPremium = false) {
-        trip.finishTrip(distanceKm);
-        trip.calculateCost(pricePerKm, isPremium);
-        return updateTrip(trip);
+        const copy = new Trip({...trip});
+        copy.finishTrip(distanceKm);
+        copy.calculateCost(pricePerKm, isPremium);
+        return updateTrip(copy);
     }
 
     function validateQR(validation, expectedQrCode) {
@@ -118,7 +131,8 @@ const useTripManagementStore = defineStore('trip-management', () => {
         deleteTrip,
         startTrip,
         finishTrip,
-        validateQR
+        validateQR,
+        clearSession
     };
 });
 

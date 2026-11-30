@@ -1,7 +1,7 @@
 import {BaseApi} from "../../shared/infrastructure/base-api.js";
 import {BaseEndpoint} from "../../shared/infrastructure/base-endpoint.js";
 
-const tripsEndpointPath = import.meta.env.VITE_TRIPS_ENDPOINT_PATH || "/trips";
+const tripsEndpointPath = import.meta.env.VITE_TRIPS_ENDPOINT_PATH || "/Trips";
 const qrValidationsEndpointPath = import.meta.env.VITE_QR_VALIDATIONS_ENDPOINT_PATH || "/qr-validations";
 
 /**
@@ -34,7 +34,8 @@ export class TripManagementApi extends BaseApi {
     }
 
     updateTrip(resource) {
-        return this.#tripsEndpoint.update(resource.tripId, resource);
+        // json-server indexa por el campo "id" numérico, no por tripId
+        return this.#tripsEndpoint.update(resource.id ?? resource.tripId, resource);
     }
 
     deleteTrip(id) {

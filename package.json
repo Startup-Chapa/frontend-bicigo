@@ -5,13 +5,27 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "json-server --watch server/db.json --routes server/routes.json --host 127.0.0.1 --port 3000",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^3.5.42"
+    "@primeuix/themes": "^3.0.1",
+    "@vuelidate/core": "^2.0.3",
+    "@vuelidate/validators": "^2.0.4",
+    "axios": "^1.20.0",
+    "pinia": "^4.0.3",
+    "primeflex": "^4.0.0",
+    "primeicons": "^8.0.2",
+    "primevue": "^5.0.2",
+    "vue-i18n": "^11.4.12",
+    "vue-router": "^5.3.1",
+    "vue": "^3.5.42",
+    "@primeuix/styled": "^1.0.0",
+    "@primevue/themes": "^4.5.4"
   },
   "devDependencies": {
+    "json-server": "^0.17.4",
     "@vitejs/plugin-vue": "^6.0.8",
     "vite": "^8.3.0"
   }
