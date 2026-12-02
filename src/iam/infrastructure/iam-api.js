@@ -9,16 +9,25 @@ class IamApi extends BaseApi {
     this.#users = new BaseEndpoint(this.http, '/users')
   }
 
-  async login(email, password) {
-    const res = await this.#users.getAll({ email: email.trim().toLowerCase() })
-    return { ...res, data: res.data.filter(user => user.password === password) }
+  /**
+   * POST /api/v1/tokens -> { id, email, username, token }
+   * La contrasena se verifica en el servidor. 401 = credenciales invalidas.
+   */
+  login(email, password) {
+    return this.http.post('/tokens', {
+      email: email.trim().toLowerCase(),
+      password
+    })
   }
 
-  async register(data) {
+  /**
+   * POST /api/v1/users (anonimo). No devuelve token: hay que iniciar sesion despues.
+   * Sin pre-chequeo de duplicados, porque GET /users exige token;
+   * el backend ya responde 409 si el email existe.
+   */
+  register(data) {
     const email = data.email.trim().toLowerCase()
-    const existing = await this.#users.getAll({ email })
-    if (existing.data.length) throw new Error("Email already registered")
-    return this.#users.create({ ...data, email, role: "USER" })
+    return this.#users.create({ ...data, email, role: 'USER' })
   }
 
   getProfile(id) {
