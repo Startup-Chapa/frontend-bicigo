@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import useTripManagementStore from '../../application/trip-management.store.js'
 import { useIamStore } from '../../../iam/application/iam.store.js'
@@ -10,17 +10,22 @@ import { QRValidation } from '../../domain/model/qr-validation.entity.js'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const tripStore = useTripManagementStore()
 const iamStore = useIamStore()
 const billingStore = useBillingStore()
 
 // Pasos: 1 = Escaneo QR, 2 = Mapa Google Maps en curso, 3 = Confirmar Devolución
-const currentStep = ref(2)
+// El asistente de nuevo viaje llega con ?tripId=&bicycleId=&bikeCode=.
+// Sin ese contexto arrancamos en el paso 1 en vez de inventar una bicicleta.
+const routeTripId = route.query.tripId ? String(route.query.tripId) : null
+const hasTripContext = Boolean(route.query.bicycleId)
+const currentStep = ref(hasTripContext ? 2 : 1)
 const mapContainer = ref(null)
 
 // Datos del viaje
-const bikeCode = ref('Bici B-0234')
-const bikeId = ref('BIKE-0234')
+const bikeCode = ref(route.query.bikeCode ? String(route.query.bikeCode) : '')
+const bikeId = ref(route.query.bicycleId ? String(route.query.bicycleId) : '')
 const elapsedSeconds = ref(0)
 const distanceKm = ref(0.0)
 const speedKmh = ref(0.0)
@@ -225,8 +230,24 @@ onMounted(async () => {
 
   // Cargar planes (tarifa por km), viajes y saldo del usuario
   if (!billingStore.plans.length) billingStore.fetchPlans().catch(() => {})
-  if (!tripStore.tripsLoaded) tripStore.fetchTrips().catch(() => {})
   if (iamStore.isTarifa && userBalance.value === null) iamStore.refreshProfile().catch(() => {})
+  if (!tripStore.tripsLoaded) await tripStore.fetchTrips().catch(() => {})
+
+  // Entraron directo al mapa (menu lateral) sin pasar por el asistente.
+  if (!hasTripContext) {
+    const userId = iamStore.currentUser?.id
+    const active = tripStore.activeTrips.find(tr => String(tr.userId) === String(userId))
+    if (active) {
+      // Hay un viaje en curso: lo retomamos.
+      bikeId.value = String(active.bicycleId)
+      bikeCode.value = bikeCode.value || String(active.bicycleId)
+      currentStep.value = 2
+    } else {
+      // No hay viaje: no se puede pedalear sin bicicleta elegida.
+      router.replace({ name: 'trip-management-new' })
+      return
+    }
+  }
 
   // Iniciar mapa en el siguiente ciclo del DOM
   setTimeout(() => {
@@ -244,13 +265,18 @@ onUnmounted(() => {
 
 // Acciones de flujo
 const simulateQrScan = async () => {
+  // Sin bicicleta elegida el backend rechaza el POST (bicycleId es [Required]).
+  if (!bikeId.value) {
+    router.push({ name: 'trip-management-new' })
+    return
+  }
   const validation = new QRValidation({
     validationId: 'QRV-' + Date.now(),
     tripId: 'TRIP-' + Date.now(),
     bicycleId: bikeId.value,
-    qrCodeSnapshot: 'QR-B-0234'
+    qrCodeSnapshot: `QR-${bikeCode.value || bikeId.value}`
   })
-  await tripStore.validateQR(validation, 'QR-B-0234')
+  await tripStore.validateQR(validation, `QR-${bikeCode.value || bikeId.value}`)
 
   const newTrip = new Trip({
     tripId: validation.tripId,
@@ -270,6 +296,12 @@ const ensureActiveTrip = async () => {
   if (!tripStore.tripsLoaded) {
     try { await tripStore.fetchTrips() } catch {}
   }
+  // 1) el viaje que creo el asistente de nuevo viaje
+  if (routeTripId) {
+    const fromWizard = tripStore.getTripById(routeTripId)
+    if (fromWizard) return fromWizard
+  }
+  // 2) cualquier viaje en curso del usuario
   const userId = iamStore.currentUser?.id
   const existing = tripStore.activeTrips.find((tr) => String(tr.userId) === String(userId))
   if (existing) return existing

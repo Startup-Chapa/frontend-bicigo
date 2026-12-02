@@ -36,6 +36,15 @@ export class FleetApi extends BaseApi {
         return this.bicyclesEndpoint.delete(id);
     }
 
+    /**
+     * POST /bicycles/{id}/unlock - toma la bicicleta (AVAILABLE -> IN_USE).
+     * Responde 409 si otro usuario la tomo primero.
+     */
+    unlockBicycle(id) {
+        const path = import.meta.env.VITE_BICYCLES_ENDPOINT_PATH || '/bicycles';
+        return this.http.post(`${path}/${encodeURIComponent(id)}/unlock`);
+    }
+
     // BikePoint API operations
     getBikePoints() {
         return this.bikePointsEndpoint.getAll();
