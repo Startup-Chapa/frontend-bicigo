@@ -102,7 +102,8 @@
     "success": "Success",
     "save": "Save",
     "actions": "Actions",
-    "confirmation": "Confirmation"
+    "confirmation": "Confirmation",
+    "back": "Back"
   },
   "page-not-found": {
     "title": "Page not found",
@@ -257,7 +258,26 @@
     "distance": "Distance (km)",
     "status": "Status",
     "cost": "Total cost",
-    "actions": "Actions"
+    "actions": "Actions",
+    "newTrip": {
+      "title": "New trip",
+      "subtitle": "Pick a station and the bicycle you will ride.",
+      "step1": "1. Pick the station",
+      "step2": "2. Pick your bicycle",
+      "step3": "3. Confirm and start",
+      "chooseStation": "Choose this station",
+      "chooseBike": "Choose this bike",
+      "noStations": "No operational stations right now.",
+      "noBikes": "No bikes available",
+      "available": "Available",
+      "station": "Station",
+      "rate": "Rate",
+      "included": "Included in your plan",
+      "start": "Start trip",
+      "taken": "Bicycle already taken",
+      "takenHint": "Someone took it first. Pick another one.",
+      "startError": "The trip could not be started."
+    }
   },
   "fleet": {
     "notFound": "Not Found",
