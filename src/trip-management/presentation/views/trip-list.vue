@@ -24,7 +24,14 @@ const goToTrip = (tripId) => {
 
 <template>
   <div class="p-4">
-    <h1>Trip Management</h1>
+    <div class="flex justify-content-between align-items-center mb-3">
+      <h1 class="m-0">Trip Management</h1>
+      <pv-button
+          icon="pi pi-plus"
+          :label="$t('trip.newTrip.title')"
+          @click="router.push({ name: 'trip-management-new' })"
+      />
+    </div>
 
     <pv-data-table
         :value="userTrips"

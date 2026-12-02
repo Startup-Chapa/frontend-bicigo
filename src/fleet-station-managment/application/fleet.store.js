@@ -226,21 +226,21 @@ export const useFleetStore = defineStore('fleet', {
             }
         },
 
+        /**
+         * Toma la bicicleta via POST /bicycles/{id}/unlock.
+         * El backend aplica la regla (AVAILABLE -> IN_USE), la saca de la estacion
+         * y descuenta el contador. Propaga el error para que la vista maneje el 409.
+         */
         async unlockBicycle(bicycleId) {
-            const bicycle = this.getBicycleById(bicycleId);
-            if (!bicycle) throw new Error('Bicycle not found');
-
-            // Regla de dominio: desbloquear cambia a IN_USE y sale de la estación
-            bicycle.unlock();
-            if (bicycle.currentBikePointId) {
-                const bikePoint = this.getBikePointById(bicycle.currentBikePointId);
-                if (bikePoint) {
-                    bikePoint.removeBicycle();
-                    await this.updateBikePoint(bikePoint);
-                }
-                bicycle.removeFromBikePoint();
-            }
-            return await this.updateBicycle(bicycle);
+            const response = await fleetApi.unlockBicycle(bicycleId);
+            const updated = BicycleAssembler.toEntityFromResource(response.data || response);
+            const index = this.bicycles.findIndex(
+                b => String(b.bicycleId) === String(updated.bicycleId)
+            );
+            if (index !== -1) this.bicycles[index] = updated;
+            // El contador de la estacion lo cambio el servidor: resincronizamos.
+            await this.fetchBikePoints();
+            return updated;
         },
 
         async updateBicycleStatus(bicycleId, newStatus) {

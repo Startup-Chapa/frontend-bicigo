@@ -102,7 +102,8 @@
     "success": "Éxito",
     "save": "Guardar",
     "actions": "Acciones",
-    "confirmation": "Confirmación"
+    "confirmation": "Confirmación",
+    "back": "Atras"
   },
   "page-not-found": {
     "title": "Página no encontrada",
@@ -257,7 +258,26 @@
     "distance": "Distancia (km)",
     "status": "Estado",
     "cost": "Costo total",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "newTrip": {
+      "title": "Nuevo viaje",
+      "subtitle": "Elige una estacion y la bicicleta que vas a usar.",
+      "step1": "1. Elige la estacion",
+      "step2": "2. Elige tu bicicleta",
+      "step3": "3. Confirma e inicia",
+      "chooseStation": "Elegir esta estacion",
+      "chooseBike": "Elegir esta bici",
+      "noStations": "No hay estaciones operativas por ahora.",
+      "noBikes": "Sin bicis disponibles",
+      "available": "Disponible",
+      "station": "Estacion",
+      "rate": "Tarifa",
+      "included": "Incluido en tu plan",
+      "start": "Iniciar viaje",
+      "taken": "Bicicleta ya tomada",
+      "takenHint": "Otro usuario la tomo primero. Elige otra.",
+      "startError": "No se pudo iniciar el viaje."
+    }
   },
   "fleet": {
     "notFound": "No encontrado",
