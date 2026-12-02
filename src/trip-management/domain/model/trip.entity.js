@@ -6,6 +6,7 @@
 export class Trip {
     /**
      * @param {Object} params - Entity attributes.
+     * @param {?number} [params.id=null] - Database identifier assigned by the server.
      * @param {?string} [params.tripId=null] - Trip identifier.
      * @param {string} [params.userId=''] - User identifier.
      * @param {string} [params.bicycleId=''] - Bicycle identifier.
@@ -16,6 +17,7 @@ export class Trip {
      * @param {number} [params.totalCost=0] - Calculated trip cost.
      */
     constructor({
+        id = null,
         tripId = null,
         userId = '',
         bicycleId = '',
@@ -25,6 +27,7 @@ export class Trip {
         status = 'PENDING',
         totalCost = 0
     }) {
+        this.id = id;
         this.tripId = tripId;
         this.userId = userId;
         this.bicycleId = bicycleId;
@@ -35,7 +38,7 @@ export class Trip {
         this.totalCost = Number(totalCost) || 0;
     }
 
-    /** Starts the trip. */
+
     startTrip(startedAt = new Date().toISOString()) {
         if (this.status === 'IN_PROGRESS') {
             return;
@@ -47,7 +50,7 @@ export class Trip {
         this.status = 'IN_PROGRESS';
     }
 
-    /** Finishes the trip and stores the final distance. */
+
     finishTrip(distanceKm, finishedAt = new Date().toISOString()) {
         if (this.status !== 'IN_PROGRESS') {
             throw new Error('Only an in-progress trip can be finished.');
